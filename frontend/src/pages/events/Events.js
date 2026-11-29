@@ -1255,7 +1255,8 @@ const Events = () => {
   const [dashboard, setDashboard] = useState(null);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [runningScan, setRunningScan] = useState(false);
+  /** Event id currently running a manual Fetch Now — scoped so other events don't show the spinner. */
+  const [runningScanId, setRunningScanId] = useState(null);
   const [contentPlatform, setContentPlatform] = useState('all');
   const [contentItems, setContentItems] = useState([]);
   const [contentPage, setContentPage] = useState(1);
@@ -1822,11 +1823,16 @@ const Events = () => {
     return () => clearInterval(id);
   }, [selectedEvent?.id, selectedEvent?.monitoring_status, selectedEvent?.last_fetched_at]);
 
+  const scanningSelected =
+    selectedEvent?.id != null && String(runningScanId) === String(selectedEvent.id);
+  const kickoffSelected =
+    selectedEvent?.id != null && String(fetchingKickoffId) === String(selectedEvent.id);
+
   const selectedMonitorPhase = useMemo(() => {
     return getMonitoringPhase(selectedEvent, monitorNow, {
-      isFetching: String(fetchingKickoffId) === String(selectedEvent?.id) || runningScan,
+      isFetching: kickoffSelected || scanningSelected,
     });
-  }, [selectedEvent, monitorNow, fetchingKickoffId, runningScan]);
+  }, [selectedEvent, monitorNow, kickoffSelected, scanningSelected]);
 
 
   // Compute events for the selected year (for month counts)
@@ -2084,17 +2090,18 @@ const Events = () => {
 
   const handleRunScan = async () => {
     if (!selectedId) return;
-    setRunningScan(true);
+    const scanId = String(selectedId);
+    setRunningScanId(scanId);
     try {
-      await api.post(`/events/${selectedId}/run`);
+      await api.post(`/events/${scanId}/run`);
       toast.success('Scan completed — new content ingested');
-      await fetchDashboard(selectedId, { silent: true });
-      await fetchEventContent(selectedId, 1, contentPlatform);
+      await fetchDashboard(scanId, { silent: true });
+      await fetchEventContent(scanId, 1, contentPlatform);
       await fetchEvents({ silent: true });
     } catch (e) {
       toast.error(e?.response?.data?.message || 'Scan failed');
     } finally {
-      setRunningScan(false);
+      setRunningScanId((cur) => (cur === scanId ? null : cur));
     }
   };
 
@@ -2966,7 +2973,7 @@ const Events = () => {
                       : <Square className="h-3.5 w-3.5" />}
                   {isMonitoringStarted(selectedEvent) ? 'Stop' : 'Start'}
                 </Button>
-                {String(fetchingKickoffId) === String(selectedEvent.id) || runningScan || selectedMonitorPhase.phase === 'fetching' ? (
+                {kickoffSelected || scanningSelected || selectedMonitorPhase.phase === 'fetching' ? (
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
                     <Loader2 className="h-3 w-3 animate-spin" />
                     Fetching…
@@ -2981,9 +2988,9 @@ const Events = () => {
                   </span>
                 ) : null}
 
-                <Button onClick={handleRunScan} disabled={!selectedId || runningScan}
+                <Button onClick={handleRunScan} disabled={!selectedId || scanningSelected}
                   size="sm" variant="outline" className="h-8 px-3 gap-1.5 text-xs">
-                  {runningScan ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+                  {scanningSelected ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
                   Fetch Now
                 </Button>
 
