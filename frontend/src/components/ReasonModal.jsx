@@ -305,16 +305,16 @@ const ReasonModal = ({ open, onClose, alert, content, analysis }) => {
         ? eventInclusionLabel(content?.relevance_reason || alert?.relevance_reason)
         : null;
     const inclusionSignals = [];
+    const seenSig = new Set();
+    const pushSig = (v) => {
+        const s = String(v || '').trim();
+        if (!s) return;
+        const key = s.toLowerCase();
+        if (seenSig.has(key)) return;
+        seenSig.add(key);
+        inclusionSignals.push(s);
+    };
     if (isEventPost) {
-        const seenSig = new Set();
-        const pushSig = (v) => {
-            const s = String(v || '').trim();
-            if (!s) return;
-            const key = s.toLowerCase();
-            if (seenSig.has(key)) return;
-            seenSig.add(key);
-            inclusionSignals.push(s);
-        };
         (Array.isArray(content?.relevance_matched) ? content.relevance_matched : []).forEach(pushSig);
         (Array.isArray(alert?.relevance_matched) ? alert.relevance_matched : []).forEach(pushSig);
         (Array.isArray(content?.relevance_anchors) ? content.relevance_anchors : []).forEach(pushSig);
@@ -326,6 +326,34 @@ const ReasonModal = ({ open, onClose, alert, content, analysis }) => {
             }
         });
     }
+
+    // Alerts Eye: same "Why" row using alert trigger reasons (events already have inclusionWhy).
+    const alertReasonLines = [];
+    if (!isEventPost) {
+        const pushReason = (v) => {
+            const s = String(v || '').trim();
+            if (!s) return;
+            const key = s.toLowerCase();
+            if (seenSig.has(key)) return;
+            seenSig.add(key);
+            alertReasonLines.push(s);
+        };
+        pushReason(alert?.classification_explanation);
+        pushReason(alert?.threat_details?.explanation);
+        pushReason(analysis?.explanation);
+        (Array.isArray(alert?.threat_details?.reasons) ? alert.threat_details.reasons : []).forEach(pushReason);
+        (Array.isArray(alert?.reasons) ? alert.reasons : []).forEach(pushReason);
+        safeReasons.forEach(pushReason);
+        if (alertReasonLines.length === 0 && detectedKeywords.length > 0) {
+            pushReason('Matched monitoring keyword(s) that triggered this alert');
+        }
+    }
+
+    const whyLabel = isEventPost ? 'Why in this event' : 'Why this alert';
+    const whyText = isEventPost ? inclusionWhy : (alertReasonLines[0] || null);
+    const whyExtraLines = isEventPost ? [] : alertReasonLines.slice(1);
+    const whySignals = isEventPost ? inclusionSignals : [];
+    const showWhy = Boolean(whyText || whyExtraLines.length > 0 || whySignals.length > 0);
 
     const riskScore = Math.max(
         alert?.llm_analysis?.score || 0,
@@ -590,22 +618,31 @@ const ReasonModal = ({ open, onClose, alert, content, analysis }) => {
                                             </div>
                                         ) : (
                                             <span className="text-gray-400 italic">
-                                                None — no configured event keyword appears in this post
+                                                {isEventPost
+                                                    ? 'None — no configured event keyword appears in this post'
+                                                    : 'None detected'}
                                             </span>
                                         )}
                                     </td>
                                 </tr>
 
-                                {isEventPost && (inclusionWhy || inclusionSignals.length > 0) && (
+                                {showWhy && (
                                     <tr className="border-b">
-                                        <td className="py-3 pr-4 font-medium text-gray-600 dark:text-gray-400 align-top">Why in this event</td>
+                                        <td className="py-3 pr-4 font-medium text-gray-600 dark:text-gray-400 align-top">{whyLabel}</td>
                                         <td className="py-3 space-y-2">
-                                            {inclusionWhy && (
-                                                <p className="text-sm text-foreground leading-relaxed">{inclusionWhy}</p>
+                                            {whyText && (
+                                                <p className="text-sm text-foreground leading-relaxed">{whyText}</p>
                                             )}
-                                            {inclusionSignals.length > 0 && (
+                                            {whyExtraLines.length > 0 && (
+                                                <ul className="list-disc pl-4 space-y-1 text-sm text-foreground">
+                                                    {whyExtraLines.map((line) => (
+                                                        <li key={line}>{line}</li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                            {whySignals.length > 0 && (
                                                 <div className="flex flex-wrap gap-1.5">
-                                                    {inclusionSignals.map((sig) => (
+                                                    {whySignals.map((sig) => (
                                                         <Badge key={sig} variant="outline" className="text-xs capitalize bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/30 dark:text-sky-300 dark:border-sky-800">
                                                             {sig}
                                                         </Badge>
