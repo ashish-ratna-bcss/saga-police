@@ -338,40 +338,34 @@ const Login = () => {
         {/* Header — frosted bar; crest + title (no duplicate wordmark) */}
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-white/10 bg-[#020a16]/65 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8 lg:py-3.5">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            {branding.has_logo ? (
-              <>
-                <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-cyan-300/35 sm:h-14 sm:w-14">
-                  <img
-                    key={logoUrl}
-                    src={logoUrl}
-                    alt=""
-                    className="h-full w-full object-contain"
-                  />
-                </span>
-                <div className="min-w-0">
-                  <h1 className="font-heading truncate text-base font-bold tracking-[0.06em] text-white sm:text-lg lg:text-xl">
-                    {branding.title}
-                  </h1>
-                  <p className="truncate text-[10px] uppercase tracking-[0.16em] text-cyan-200/80 sm:text-[11px]">
-                    Digital Intelligence Platform
-                  </p>
-                </div>
-              </>
-            ) : (
-              <div className="min-w-0">
-                <span className="inline-flex items-center rounded-lg bg-white px-2.5 py-1.5">
-                  <img
-                    key={logoUrl}
-                    src={logoUrl}
-                    alt={branding.title || 'BLURA SAGA'}
-                    className="h-9 w-auto max-w-[160px] object-contain sm:h-10 sm:max-w-[180px]"
-                  />
-                </span>
-                <p className="mt-1.5 truncate text-[10px] uppercase tracking-[0.16em] text-cyan-200/80 sm:text-[11px]">
-                  Digital Intelligence Platform
+            <span
+              className={
+                branding.has_logo
+                  ? 'inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-1 ring-1 ring-cyan-300/35 sm:h-14 sm:w-14'
+                  : 'inline-flex shrink-0 items-center overflow-hidden rounded-lg bg-white px-2 py-1.5'
+              }
+            >
+              <img
+                key={logoUrl}
+                src={logoUrl}
+                alt=""
+                className={
+                  branding.has_logo
+                    ? 'h-full w-full object-contain'
+                    : 'h-9 w-auto max-w-[140px] object-contain sm:h-10 sm:max-w-[160px]'
+                }
+              />
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-heading truncate text-base font-bold tracking-[0.06em] text-white sm:text-lg lg:text-xl">
+                {branding.title}
+              </h1>
+              {branding.description ? (
+                <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug tracking-[0.04em] text-cyan-100/75 sm:text-[11px]">
+                  {branding.description}
                 </p>
-              </div>
-            )}
+              ) : null}
+            </div>
           </div>
 
           <nav
