@@ -79,7 +79,9 @@ export async function fetchTenantBranding() {
       title: data.title || fallback.title,
       description: data.description || fallback.description,
       logo: data.logo || fallback.logo,
+      application_name: data.application_name || null,
       port: data.port ?? port,
+      has_logo: Boolean(data.has_logo),
     };
   } catch {
     return fallback;
