@@ -304,13 +304,32 @@ const Login = () => {
         }
       `}</style>
 
-      {/* Full-bleed photoreal command-center background — no CSS animation */}
+      {/* Full-bleed BG — aspect variants swap by viewport so framing fits */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <img
-          src="/login-art/command-center-bg.jpg"
-          alt=""
-          className="h-full w-full object-cover object-center"
-        />
+        <picture className="absolute inset-0 block h-full w-full">
+          {/* Phone portrait */}
+          <source
+            media="(max-width: 640px) and (orientation: portrait)"
+            srcSet="/login-art/command-center-bg-mobile.jpg"
+          />
+          {/* Tablet / large phone portrait */}
+          <source
+            media="(max-width: 1024px) and (orientation: portrait)"
+            srcSet="/login-art/command-center-bg-tablet-portrait.jpg"
+          />
+          {/* Tablet / small laptop landscape */}
+          <source
+            media="(max-width: 1100px)"
+            srcSet="/login-art/command-center-bg-tablet.jpg"
+          />
+          {/* Desktop / wide screens */}
+          <img
+            src="/login-art/command-center-bg-desktop.jpg"
+            alt=""
+            className="h-full w-full object-cover object-center"
+            sizes="100vw"
+          />
+        </picture>
         <div className="absolute inset-0 bg-[linear-gradient(105deg,rgba(0,8,20,0.48)_0%,rgba(0,12,28,0.28)_42%,rgba(0,10,24,0.58)_100%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_75%_18%,rgba(0,180,255,0.12),transparent_52%)]" />
       </div>
