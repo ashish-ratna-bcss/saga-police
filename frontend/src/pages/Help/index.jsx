@@ -245,7 +245,7 @@ const HelpGuide = () => {
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold leading-none">Modules</p>
-              <p className="text-[10px] text-muted-foreground mt-0.5">{ARTICLES.length} guides</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">{ARTICLES.length} {ARTICLES.length === 1 ? 'guide' : 'guides'}</p>
             </div>
           </div>
 

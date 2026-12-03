@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 import api from '../../lib/api';
 import { resolvePublicAssetUrl } from '../../lib/publicAssetUrl';
 import { useAuth } from '../../context/auth.context';
+import TenantsConsole from './tenants/TenantsConsole';
+import { generatePassword } from './tenants/tenantUtils';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
@@ -27,15 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '../../components/ui/select';
-
-const generateRandomPassword = () => {
-  const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*';
-  let pass = '';
-  for (let i = 0; i < 12; i++) {
-    pass += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return pass;
-};
 
 const roleBadgeClass = (role) => {
   const r = String(role || '').toLowerCase();
@@ -65,7 +58,7 @@ const emptyForm = (currentUser) => ({
 
 const PAGE_SIZE_OPTIONS = [8, 10, 20];
 
-const UsersManagement = () => {
+const AccountUsers = () => {
   const { user, fetchMe } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -171,7 +164,7 @@ const UsersManagement = () => {
       role,
       max_profiles: '50',
       max_users: '10',
-      password: generateRandomPassword(),
+      password: generatePassword(),
       allowed_pages: [],
     });
     setModalOpen(true);
@@ -618,7 +611,7 @@ const UsersManagement = () => {
                       <Label htmlFor="password">Password</Label>
                       <button
                         type="button"
-                        onClick={() => setForm((f) => ({ ...f, password: generateRandomPassword() }))}
+                        onClick={() => setForm((f) => ({ ...f, password: generatePassword() }))}
                         className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
                       >
                         <Wand2 className="h-3 w-3" />
@@ -898,6 +891,12 @@ const UsersManagement = () => {
       </Dialog>
     </div>
   );
+};
+
+/** Superadmin manages clients; admins manage the users inside their own client. */
+const UsersManagement = () => {
+  const { user } = useAuth();
+  return user?.role === 'superadmin' ? <TenantsConsole /> : <AccountUsers />;
 };
 
 export default UsersManagement;

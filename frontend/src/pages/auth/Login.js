@@ -112,9 +112,12 @@ const tickerTone = {
   trending: 'bg-orange-500/90 text-white',
 };
 
-const Login = () => {
-  const [branding, setBranding] = useState(null);
-  const [brandingLoading, setBrandingLoading] = useState(true);
+/** `preview` shows unsaved branding in the superadmin's preview tab; signing in is switched off there. */
+const Login = ({ preview = null }) => {
+  const isPreview = Boolean(preview);
+  const [fetched, setBranding] = useState(null);
+  const [brandingLoading, setBrandingLoading] = useState(!isPreview);
+  const branding = preview || fetched;
   const logoUrl = getLogoUrl(branding?.logo);
 
   const [username, setUsername] = useState('');
@@ -126,6 +129,7 @@ const Login = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (isPreview) return undefined;
     let isMounted = true;
     setBrandingLoading(true);
     fetchTenantBranding()
@@ -146,7 +150,7 @@ const Login = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [isPreview]);
 
   useEffect(() => {
     if (!branding?.title) return;
@@ -184,7 +188,7 @@ const Login = () => {
     }
   }, [branding?.title, branding?.description, logoUrl]);
 
-  if (authLoading || brandingLoading || !branding) {
+  if ((authLoading && !isPreview) || brandingLoading || !branding) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#000b1a]">
         <Loader2 className="h-7 w-7 animate-spin text-cyan-400/80" />
@@ -192,7 +196,7 @@ const Login = () => {
     );
   }
 
-  if (user) {
+  if (user && !isPreview) {
     return <Navigate to="/dashboard" replace />;
   }
 
@@ -208,6 +212,7 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isPreview) return;
     setLoading(true);
     setSessionConflict(null);
     try {

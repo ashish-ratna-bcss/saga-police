@@ -37,7 +37,7 @@ const ChangePasswordModal = ({ isOpen, onClose }) => {
 
     setLoading(true);
     try {
-      await api.patch('/auth/me/password', {
+      await api.patch('/me/password', {
         current_password: formData.current_password,
         new_password: formData.new_password,
       });

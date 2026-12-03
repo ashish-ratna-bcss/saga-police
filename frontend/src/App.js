@@ -26,6 +26,7 @@ const Surveillance = lazy(() => import('./pages/legacy-ui/Surveillance'));
 const IntelProcessed = lazy(() => import('./pages/legacy-ui/IntelProcessed'));
 const CaseReports = lazy(() => import('./pages/reports/CaseReports'));
 const AuditLogs = lazy(() => import('./pages/admin/AuditLogs'));
+const ClientPreview = lazy(() => import('./pages/preview/ClientPreview'));
 const HelpGuide = lazy(() => import('./pages/Help'));
 const GlobalSearch = lazy(() => import('./pages/intelligence/GlobalSearch'));
 const Events = lazy(() => import('./pages/events/Events'));
@@ -74,6 +75,7 @@ function App() {
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/client-preview" element={<ClientPreview />} />
             <Route
               path="/"
               element={

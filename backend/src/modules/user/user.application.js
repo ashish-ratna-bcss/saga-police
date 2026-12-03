@@ -134,6 +134,15 @@ const themeOnly = (raw, valueOverride) => {
   };
 };
 
+/** Next free tenant frontend port: one above the highest in 3000–3999, skipping any in use. */
+const pickNextPort = (usedPorts) => {
+  const used = new Set((usedPorts || []).map(Number).filter(Boolean));
+  const inRange = [...used].filter((p) => p >= 3000 && p < 4000);
+  let port = inRange.length ? Math.max(...inRange) + 1 : 3000;
+  while (used.has(port)) port += 1;
+  return port;
+};
+
 const parsePort = (raw) => {
   if (raw === null || raw === undefined || raw === '') return null;
   const n = Number(raw);
@@ -148,4 +157,5 @@ module.exports = {
   defaultForceProfile,
   themeOnly,
   parsePort,
+  pickNextPort,
 };

@@ -3,6 +3,7 @@ import { Outlet, useNavigate, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth.context';
 import Header from './Header';
 import Sidebar from './Sidebar';
+import SuperadminShell from './SuperadminShell';
 import { cn } from '../lib/utils';
 import { Loader2 } from 'lucide-react';
 import { resolvePublicAssetUrl } from '../lib/publicAssetUrl';
@@ -109,6 +110,13 @@ const AppLayout = () => {
     }
   }, [user]);
 
+  // Pages embedded in the Help guide render without a shell, so the console theme is set here for them too.
+  useEffect(() => {
+    if (user?.role !== 'superadmin' || window.self === window.top) return undefined;
+    document.body.classList.add('sa-theme');
+    return () => document.body.classList.remove('sa-theme');
+  }, [user?.role]);
+
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
@@ -147,6 +155,10 @@ const AppLayout = () => {
         <Outlet />
       </div>
     );
+  }
+
+  if (user.role === 'superadmin') {
+    return <SuperadminShell user={user} items={user.sidebar} onLogout={handleLogout} />;
   }
 
   return (

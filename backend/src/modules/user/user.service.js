@@ -11,11 +11,13 @@ const {
 } = require('../auth/access_features');
 const { validateCreateUser, validateUpdateUser } = require('./user.validation');
 const { parseLogoInput } = require('./user.logo');
+const { toWebp } = require('../../lib/mediaNormalize');
 const {
   buildApplicationDetails,
   readApplicationDetails,
   themeOnly,
   parsePort,
+  pickNextPort,
 } = require('./user.application');
 
 const USER_LIST_SELECT = {
@@ -43,11 +45,16 @@ const USER_LIST_SELECT = {
   roles: true,
 };
 
-const applyLogoFields = (data, bodyLogo) => {
+const applyLogoFields = async (data, bodyLogo) => {
   const parsed = parseLogoInput(bodyLogo);
   if (parsed.kind === 'binary') {
-    data.logo_data = parsed.buffer;
-    data.logo_mime = parsed.mime;
+    // Every logo is stored the same way: WebP, at most 512 px, without camera metadata.
+    try {
+      data.logo_data = await toWebp(parsed.buffer, { maxSide: 512, quality: 90 });
+    } catch (error) {
+      return { ok: false, message: error.message };
+    }
+    data.logo_mime = 'image/webp';
     return { ok: true };
   }
   if (parsed.kind === 'legacy_path' || parsed.kind === 'unchanged') {
@@ -77,6 +84,11 @@ const assertPortAvailable = async (port, excludeUserId = null) => {
     err.status = 400;
     throw err;
   }
+};
+
+const allocatePort = async () => {
+  const rows = await prisma.users.findMany({ where: { port: { not: null } }, select: { port: true } });
+  return pickNextPort(rows.map((r) => r.port));
 };
 
 const listUsers = async (actor) => {
@@ -223,9 +235,11 @@ const createUserAccount = async (actor, body) => {
 
   // Admin tenants get application_details + port; child users inherit creator branding
   if (assignedRole.slug === ROLE_SLUGS.ADMIN) {
-    const port = parsePort(body.port);
+    // A port is only validated when one is supplied; otherwise the server picks it.
+    const supplied = body.port !== undefined && body.port !== null && body.port !== '';
+    const port = supplied ? parsePort(body.port) : await allocatePort();
     if (port == null) {
-      const err = new Error('Admin accounts require a frontend port (e.g. 3000)');
+      const err = new Error('Invalid port number');
       err.status = 400;
       throw err;
     }
@@ -244,7 +258,7 @@ const createUserAccount = async (actor, body) => {
     );
   }
 
-  const logoResult = applyLogoFields(createData, body.blurasagalogo);
+  const logoResult = await applyLogoFields(createData, body.blurasagalogo);
   if (!logoResult.ok) {
     const err = new Error(logoResult.message);
     err.status = 400;
@@ -360,7 +374,7 @@ const updateUserAccount = async (actor, userId, body) => {
     body.theme_color !== undefined
   ) {
     if (body.blurasagalogo !== undefined) {
-      const logoResult = applyLogoFields(data, body.blurasagalogo);
+      const logoResult = await applyLogoFields(data, body.blurasagalogo);
       if (!logoResult.ok) {
         const err = new Error(logoResult.message);
         err.status = 400;
@@ -430,6 +444,11 @@ const updateUserAccount = async (actor, userId, body) => {
     if (body.max_users !== undefined) {
       data.max_users = parseQuota(body.max_users, user.max_users);
     }
+  }
+
+  // Admins saved without a port get one on their next update.
+  if (nextRoleSlug === ROLE_SLUGS.ADMIN && user.port == null && data.port == null) {
+    data.port = await allocatePort();
   }
 
   const updated = await prisma.users.update({

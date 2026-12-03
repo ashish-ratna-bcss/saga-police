@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 const { authorize } = require('../../middleware/auth.middleware');
 const logger = require('../../lib/logger');
 const { publicBaseFromReq, buildPublicFileUrl } = require('../../lib/publicUrl');
+const { normalizeUpload, withExtension } = require('../../lib/mediaNormalize');
 
 logger.info('📦 UPLOAD ROUTES LOADED - VERSION: ONPREM-V1');
 
@@ -106,7 +107,9 @@ const isProxyUrlAllowed = (rawUrl) => {
 };
 
 const writeBufferToDisk = async (file, customKey = null, req = null) => {
-  const safeKey = sanitizeStorageKey(customKey);
+  const requestedKey = sanitizeStorageKey(customKey);
+  // A converted file must not keep the old extension in a key the client asked for.
+  const safeKey = requestedKey && file.converted ? withExtension(requestedKey, path.extname(file.originalname)) : requestedKey;
   const key = safeKey || `${UPLOAD_FOLDER}/${crypto.randomUUID()}-${file.originalname.replace(/\s+/g, '-')}`;
 
   if (!file.buffer || file.size === 0) {
@@ -148,10 +151,16 @@ router.post('/s3', upload.array('files', 10), async (req, res) => {
     let customKey = queryKey || headerKey || bodyKey;
     if (customKey === 'undefined' || customKey === 'null') customKey = null;
 
-    const uploads = await Promise.all(req.files.map(file => writeBufferToDisk(file, customKey, req)));
+    // Convert everything before writing anything, so a bad file does not leave half an upload behind.
+    const files = [];
+    for (const file of req.files) files.push(await normalizeUpload(file));
+    const uploads = await Promise.all(files.map(file => writeBufferToDisk(file, customKey, req)));
     res.status(200).json({ uploads });
   } catch (error) {
     logger.error('[Upload] ❌ FAILURE:', error);
+    if (error.name === 'MediaError') {
+      return res.status(error.status).json({ message: error.message, error: error.message });
+    }
     const status = error.message === 'Invalid customKey' || error.message === 'Invalid storage path' ? 400 : 500;
     res.status(status).json({ message: 'Upload failed', error: error.message });
   }

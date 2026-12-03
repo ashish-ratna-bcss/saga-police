@@ -28,6 +28,8 @@ import api from '../../lib/api';
 import { useToast } from '../../hooks/use-toast';
 import { AuditChangeCell, AuditDetailModal } from './AuditChangeViewer';
 import { cn } from '../../lib/utils';
+import { useAuth } from '../../context/auth.context';
+import SuperAuditLogs from './superaudit/SuperAuditLogs';
 
 const ACTION_COLORS = {
   create: 'bg-emerald-600',
@@ -39,7 +41,7 @@ const ACTION_COLORS = {
   manual_check: 'bg-amber-600',
 };
 
-const AuditLogs = () => {
+const TenantAuditLogs = () => {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -614,6 +616,11 @@ const AuditLogs = () => {
       />
     </div>
   );
+};
+
+const AuditLogs = () => {
+  const { user } = useAuth();
+  return user?.role === 'superadmin' ? <SuperAuditLogs /> : <TenantAuditLogs />;
 };
 
 export default AuditLogs;

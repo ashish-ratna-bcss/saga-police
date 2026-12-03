@@ -54,7 +54,7 @@ const formatBadgeCount = (n) => {
   return String(n);
 };
 
-const Sidebar = ({ open, items }) => {
+const Sidebar = ({ open, items, preview = false }) => {
   const location = useLocation();
   const nav = Array.isArray(items) ? items : [];
   const [unreadAlerts, setUnreadAlerts] = useState(0);
@@ -64,7 +64,7 @@ const Sidebar = ({ open, items }) => {
       const href = item.path || item.href || '';
       return href === '/alerts' || href.startsWith('/alerts/');
     });
-    if (!hasAlertsNav) {
+    if (!hasAlertsNav || preview) {
       setUnreadAlerts(0);
       return;
     }
@@ -75,7 +75,7 @@ const Sidebar = ({ open, items }) => {
     } catch {
       /* ignore — badge is best-effort */
     }
-  }, [items]);
+  }, [items, preview]);
 
   useEffect(() => {
     refreshUnread();

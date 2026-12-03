@@ -627,3 +627,46 @@ code {
         scrollbar-width: none;
     }
 }
+/* ========================
+   Superadmin control center
+   Applied to <body> by layout/SuperadminShell. Light theme in the SAGA logo colours:
+   navy wordmark, crimson badge, orange globe. Overrides the per-account theme colour.
+   ======================== */
+body.sa-theme {
+    --background: 0 0% 100%;
+    --foreground: 226 45% 19%;
+    --card: 0 0% 100%;
+    --card-foreground: 226 45% 19%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 226 45% 19%;
+    --primary: 353 70% 39%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 353 70% 39%;
+    --secondary: 222 30% 95%;
+    --secondary-foreground: 226 45% 19%;
+    --muted: 222 30% 96%;
+    --muted-foreground: 224 14% 44%;
+    --accent: 222 33% 97%;
+    --accent-foreground: 226 45% 19%;
+    --border: 222 22% 91%;
+    --input: 222 20% 87%;
+    --radius: 0.5rem;
+    --primary-gradient: linear-gradient(90deg, #ee7b2d 0%, #a91e30 45%, #1b2a55 100%);
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+}
+
+body.sa-theme .font-heading {
+    font-family: 'Inter', sans-serif;
+    letter-spacing: -0.01em;
+}
+
+/* Help is shared with tenants; inside the console it sits flat on the page, without cards. */
+body.sa-theme [data-testid="help-page"] { height: 100%; gap: 0; }
+body.sa-theme [data-testid="help-page"] > div:first-child { padding: 0.625rem 1.25rem; border-bottom: 1px solid hsl(var(--border)); }
+body.sa-theme [data-testid="help-page"] > div:first-child > div:first-child { display: none; }
+body.sa-theme [data-testid="help-page"] aside,
+body.sa-theme [data-testid="help-page"] main { border-width: 0; border-radius: 0; }
+body.sa-theme [data-testid="help-page"] aside { border-right-width: 1px; }
+body.sa-theme [data-testid="help-page"] main .rounded-xl,
+body.sa-theme [data-testid="help-page"] main .rounded-lg.bg-background { border-width: 0; border-radius: 0; background: transparent; padding-left: 0; padding-right: 0; }
