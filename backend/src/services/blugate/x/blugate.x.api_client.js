@@ -11,6 +11,7 @@ const axios = require('axios');
 const env = require('./blugate.x.env');
 const { X_ENDPOINTS } = require('./blugate.x.endpoints');
 const { gatewayClientStatus } = require('../blugate.http');
+const { normalizeXResponse } = require('./blugate.x.normalize');
 const { decryptPlatformSecret } = require('../../../lib/platformSecrets');
 
 /** Build auth from a platforms row (encrypted or plaintext). */
@@ -127,7 +128,9 @@ const callXApi = async (endpointKey, params = {}, auth = null) => {
       ],
       validateStatus: (s) => s >= 200 && s < 300,
     });
-    return response.data;
+    // /search* and /quotes moved to a new reply layout (2026-12-04); hand every
+    // caller the layout it already parses.
+    return normalizeXResponse(response.data);
   } catch (err) {
     throw formatAxiosError(err, endpointKey);
   }
